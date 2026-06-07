@@ -1,0 +1,16 @@
+{
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "command": "bash \"$(dirname \"$0\")/hooks/session-start.sh\""
+    },
+    {
+      "event": "PreToolUse",
+      "command": "bash \"$(dirname \"$0\")/hooks/pre-tool-use.sh\""
+    },
+    {
+      "event": "PostToolUse",
+      "command": "bash \"$(dirname \"$0\")/hooks/post-tool-use.sh\""
+    }
+  ]
+}

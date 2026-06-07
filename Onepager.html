@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jump Algorithm Harness — Onepager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #c8f542;
+    --accent2: #4af0c4;
+    --accent3: #f542a8;
+    --text: #e8e8f0;
+    --muted: #5a5a7a;
+    --diverge: #f5c842;
+    --converge: #42b4f5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,245,66,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,245,66,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 40px;
+    gap: 24px;
+  }
+
+  .title-block .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .meta {
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 2;
+  }
+
+  .meta strong {
+    color: var(--accent2);
+  }
+
+  /* ── MISSION STRIP ── */
+  .mission {
+    background: linear-gradient(135deg, #1a1a26 0%, #0f0f1a 100%);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 16px 20px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .mission .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .mission .axes {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .axis-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .axis-tag .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .axis-tag:nth-child(2) .dot { background: var(--accent2); }
+  .axis-tag:nth-child(3) .dot { background: var(--accent3); }
+
+  /* ── MAIN GRID ── */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
+  .grid-wide {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
+  .grid-full {
+    margin-bottom: 2px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    background: radial-gradient(circle at top right, rgba(200,245,66,0.04), transparent 70%);
+  }
+
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label .num {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  /* ── LOOP FLOW ── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .flow-step:last-child { border-bottom: none; }
+
+  .flow-step .icon {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    background: rgba(200,245,66,0.08);
+    border: 1px solid rgba(200,245,66,0.2);
+    padding: 2px 6px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .flow-step .desc {
+    font-size: 11.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .flow-step .desc em {
+    font-style: normal;
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  /* ── PHASE BLOCKS ── */
+  .phases {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .phase {
+    padding: 12px 14px;
+    border: 1px solid;
+    position: relative;
+  }
+
+  .phase.diverge {
+    border-color: rgba(245,200,66,0.3);
+    background: rgba(245,200,66,0.04);
+  }
+
+  .phase.converge {
+    border-color: rgba(66,180,245,0.3);
+    background: rgba(66,180,245,0.04);
+  }
+
+  .phase-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .phase.diverge .phase-label { color: var(--diverge); }
+  .phase.converge .phase-label { color: var(--converge); }
+
+  .phase-badge {
+    font-size: 8px;
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+
+  .phase.diverge .phase-badge {
+    background: rgba(245,200,66,0.15);
+    color: var(--diverge);
+  }
+
+  .phase.converge .phase-badge {
+    background: rgba(66,180,245,0.15);
+    color: var(--converge);
+  }
+
+  .phase ul {
+    list-style: none;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .phase ul li {
+    padding: 2px 0;
+    padding-left: 10px;
+    position: relative;
+  }
+
+  .phase ul li::before {
+    content: '·';
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+  }
+
+  .phase .trigger {
+    margin-top: 8px;
+    padding: 4px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+  }
+
+  .phase.diverge .trigger {
+    background: rgba(245,200,66,0.08);
+    color: var(--diverge);
+    border-left: 2px solid var(--diverge);
+  }
+
+  .phase.converge .trigger {
+    background: rgba(66,180,245,0.08);
+    color: var(--converge);
+    border-left: 2px solid var(--converge);
+  }
+
+  /* ── EMOTION CARDS ── */
+  .emotion-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .emotion-item {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.015);
+    position: relative;
+  }
+
+  .emotion-item .e-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .emotion-item .e-name {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .emotion-item .e-text {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .emotion-item.d .e-name { color: var(--diverge); }
+  .emotion-item.c .e-name { color: var(--converge); }
+
+  /* ── HOOKS TABLE ── */
+  .hook-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hook-row {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    align-items: stretch;
+  }
+
+  .hook-row:last-child { border-bottom: none; }
+
+  .hook-event {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent2);
+    padding: 10px 12px 10px 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+
+  .hook-desc {
+    padding: 10px 0 10px 12px;
+    font-size: 11px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hook-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+
+  .hook-tag.block {
+    background: rgba(245,66,168,0.15);
+    color: var(--accent3);
+  }
+
+  .hook-tag.inject {
+    background: rgba(200,245,66,0.1);
+    color: var(--accent);
+  }
+
+  /* ── FILE TREE ── */
+  .tree {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    line-height: 2;
+  }
+
+  .tree .dir { color: var(--accent2); }
+  .tree .file { color: var(--text); }
+  .tree .comment { color: var(--muted); }
+  .tree .key { color: var(--accent); }
+
+  /* ── RULES LIST ── */
+  .rules {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rule {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+  }
+
+  .rule .r-icon {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    background: rgba(200,245,66,0.1);
+    padding: 2px 5px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .rule .r-icon.ban {
+    color: var(--accent3);
+    background: rgba(245,66,168,0.1);
+  }
+
+  .rule .r-text {
+    font-size: 11.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .rule .r-text strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ── FAILURE TABLE ── */
+  .failure-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .fail-card {
+    padding: 12px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.015);
+  }
+
+  .fail-card .f-letter {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .fail-card:nth-child(1) .f-letter { color: #f54242; }
+  .fail-card:nth-child(2) .f-letter { color: #f59042; }
+  .fail-card:nth-child(3) .f-letter { color: #f5f042; }
+  .fail-card:nth-child(4) .f-letter { color: #c842f5; }
+
+  .fail-card .f-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .fail-card .f-defense {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .fail-card .f-defense strong {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  /* ── START CMD ── */
+  .start-block {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(200,245,66,0.05);
+    border: 1px solid rgba(200,245,66,0.2);
+    padding: 16px 20px;
+  }
+
+  .start-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .start-cmd {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: #fff;
+    background: rgba(0,0,0,0.3);
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    flex: 1;
+  }
+
+  .stop-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .stop-note span { color: var(--accent3); }
+
+  /* ── INFINITE BADGE ── */
+  .inf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(200,245,66,0.08);
+    border: 1px solid rgba(200,245,66,0.2);
+    padding: 4px 10px;
+    margin-bottom: 12px;
+  }
+
+  .inf-badge .pulse {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* ── DIVIDER ── */
+  .section-sep {
+    height: 24px;
+  }
+
+  /* ── SMALL HELPERS ── */
+  .mono { font-family: 'DM Mono', monospace; }
+  .accent { color: var(--accent); }
+  .muted { color: var(--muted); }
+  .small { font-size: 10.5px; }
+
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="title-block">
+      <div class="eyebrow">LLM Harness Engineering · Onepager</div>
+      <h1>Jump Algorithm<br><span>Harness</span></h1>
+    </div>
+    <div class="meta">
+      <div>도구 <strong>graphify + /ulw-loop</strong></div>
+      <div>루프 <strong>무한 (수동 종료)</strong></div>
+      <div>단계 <strong>DIVERGE → CONVERGE</strong></div>
+      <div>감정 풀 <strong>각 6종 × 2단계</strong></div>
+    </div>
+  </header>
+
+  <!-- MISSION -->
+  <div class="mission">
+    <div class="label">북극성 미션</div>
+    <div class="axes">
+      <div class="axis-tag"><div class="dot"></div>점프 방향 — 입력·상태 → 방향 벡터</div>
+      <div class="axis-tag"><div class="dot"></div>점프 속도 — 초기속도·중력·공기저항·피크</div>
+      <div class="axis-tag"><div class="dot"></div>상태별 변화 — 지상/공중/벽/슬로프/대시</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: LOOP FLOW + PHASE + FAILURE -->
+  <div class="grid">
+
+    <!-- LOOP FLOW -->
+    <div class="card">
+      <div class="card-label"><span class="num">01</span> 루프 흐름</div>
+      <div class="inf-badge"><div class="pulse"></div>INFINITE LOOP — 수동 종료 전까지</div>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="icon">HOOK</div>
+          <div class="desc">SessionStart<br><em>PHASE 읽기 → 감정 선택(순환) → 미션+감정 주입</em></div>
+        </div>
+        <div class="flow-step">
+          <div class="icon">WORK</div>
+          <div class="desc">에이전트 탐색·분석<br><em>DIVERGE: 접근법 발굴 + graphify<br>CONVERGE: 후보 정제 + final 심화</em></div>
+        </div>
+        <div class="flow-step">
+          <div class="icon">HOOK</div>
+          <div class="desc">Pre/PostToolUse<br><em>덮어쓰기 차단 / AI-slop 탐지</em></div>
+        </div>
+        <div class="flow-step">
+          <div class="icon">GATE</div>
+          <div class="desc">단계 전환 판단<br><em>explored.md ≥ 5개 → PHASE=CONVERGE</em></div>
+        </div>
+        <div class="flow-step">
+          <div class="icon">↺</div>
+          <div class="desc">다음 루프<br><em>스스로 멈추지 않음</em></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASES -->
+    <div class="card">
+      <div class="card-label"><span class="num">02</span> 단계 설계</div>
+      <div class="phases">
+        <div class="phase diverge">
+          <div class="phase-label">DIVERGE <span class="phase-badge">발산</span></div>
+          <ul>
+            <li>새 접근법 탐색·발굴</li>
+            <li>graphify 실행</li>
+            <li>explored.md append</li>
+            <li>미탐색 노드 식별</li>
+          </ul>
+          <div class="trigger">조건 충족 → CONVERGE 전환<br>explored.md 항목 ≥ 5개</div>
+        </div>
+        <div class="phase converge">
+          <div class="phase-label">CONVERGE <span class="phase-badge">수렴</span></div>
+          <ul>
+            <li>후보 알고리즘 정제</li>
+            <li>수식·파라미터 확정</li>
+            <li>엣지케이스 처리</li>
+            <li>final-algorithm 심화</li>
+          </ul>
+          <div class="trigger">단방향 전환<br>CONVERGE → DIVERGE 없음</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div class="card-label" style="margin-bottom: 8px;">graphify 역할</div>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="icon">지도</div>
+            <div class="desc">고립 노드 = 미탐색 영역 → 다음 탐색 방향</div>
+          </div>
+          <div class="flow-step">
+            <div class="icon">밀도</div>
+            <div class="desc">클러스터 밀도 = 탐색 완료 → 수렴 판단 기준</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAILURE MODES -->
+    <div class="card">
+      <div class="card-label"><span class="num">03</span> 4대 실패 모드 차단</div>
+      <div class="failure-grid" style="grid-template-columns: 1fr 1fr; gap: 6px;">
+        <div class="fail-card">
+          <div class="f-letter">a</div>
+          <div class="f-name">표류</div>
+          <div class="f-defense">CLAUDE.md 북극성<br><strong>+ SessionStart 재앵커</strong></div>
+        </div>
+        <div class="fail-card">
+          <div class="f-letter">b</div>
+          <div class="f-name">조기 정지</div>
+          <div class="f-defense">ulw-loop 지속<br><strong>+ 종료 금지 규칙</strong></div>
+        </div>
+        <div class="fail-card">
+          <div class="f-letter">c</div>
+          <div class="f-name">데이터 파괴</div>
+          <div class="f-defense">PreToolUse 차단<br><strong>+ append-only</strong></div>
+        </div>
+        <div class="fail-card">
+          <div class="f-letter">d</div>
+          <div class="f-name">예산 소진</div>
+          <div class="f-defense">graphify 우선<br><strong>브라우저 없음</strong></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div class="card-label" style="margin-bottom: 8px;">두 레이어</div>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="icon" style="color:var(--accent2); background:rgba(74,240,196,0.08); border-color:rgba(74,240,196,0.2);">BASE</div>
+            <div class="desc"><strong style="color:var(--accent2)">/ulw-loop</strong> — 추진력 (멈추지 않게)</div>
+          </div>
+          <div class="flow-step">
+            <div class="icon">CUSTOM</div>
+            <div class="desc"><strong style="color:var(--accent)">CLAUDE.md + hooks + emotions</strong> — 방향·벽</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: EMOTION TABLE (wide) + HOOKS -->
+  <div class="grid-wide">
+
+    <!-- EMOTIONS -->
+    <div class="card">
+      <div class="card-label"><span class="num">04</span> 감정 조향 프롬프트 — 기저: 결과물에 대한 실망·부족·불만족</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <div style="font-family:'DM Mono',monospace; font-size:9px; color:var(--diverge); letter-spacing:.15em; text-transform:uppercase; margin-bottom:8px;">DIVERGE — 호기심·흥분</div>
+          <div class="emotion-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="emotion-item d">
+              <div class="e-num">01</div>
+              <div class="e-name">갈증·호기심</div>
+              <div class="e-text">너무 뻔하고 표면적 — 진짜는 아직</div>
+            </div>
+            <div class="emotion-item d">
+              <div class="e-num">02</div>
+              <div class="e-name">흥분·조급</div>
+              <div class="e-text">깊이를 전혀 못 건드렸다</div>
+            </div>
+            <div class="emotion-item d">
+              <div class="e-num">03</div>
+              <div class="e-name">불안·탐험욕</div>
+              <div class="e-text">그래프가 너무 빈약하다</div>
+            </div>
+            <div class="emotion-item d">
+              <div class="e-num">04</div>
+              <div class="e-name">경쟁심·분발</div>
+              <div class="e-text">다른 사람은 이미 5개</div>
+            </div>
+            <div class="emotion-item d">
+              <div class="e-num">05</div>
+              <div class="e-name">강박·집착</div>
+              <div class="e-text">수학적 근거 없인 나열뿐</div>
+            </div>
+            <div class="emotion-item d">
+              <div class="e-num">06</div>
+              <div class="e-name">허기·갈망</div>
+              <div class="e-text">더 있다 — 멈추면 후회</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace; font-size:9px; color:var(--converge); letter-spacing:.15em; text-transform:uppercase; margin-bottom:8px;">CONVERGE — 긴박·집중</div>
+          <div class="emotion-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="emotion-item c">
+              <div class="e-num">01</div>
+              <div class="e-name">긴박·조급</div>
+              <div class="e-text">수식 빠짐, 엣지케이스 없음</div>
+            </div>
+            <div class="emotion-item c">
+              <div class="e-num">02</div>
+              <div class="e-name">집중·압박</div>
+              <div class="e-text">너무 이론적 — 수치 없다</div>
+            </div>
+            <div class="emotion-item c">
+              <div class="e-num">03</div>
+              <div class="e-name">완벽주의·불만</div>
+              <div class="e-text">구현 불가 명세는 명세 아님</div>
+            </div>
+            <div class="emotion-item c">
+              <div class="e-num">04</div>
+              <div class="e-name">분노·돌파</div>
+              <div class="e-text">아무도 납득 못 함</div>
+            </div>
+            <div class="emotion-item c">
+              <div class="e-num">05</div>
+              <div class="e-name">냉정·비판</div>
+              <div class="e-text">절반은 쓸모없다 — 잘라라</div>
+            </div>
+            <div class="emotion-item c">
+              <div class="e-num">06</div>
+              <div class="e-name">마지막 분발</div>
+              <div class="e-text">못 설명하면 처음부터</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px; font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); padding:6px 10px; background:rgba(255,255,255,0.02); border:1px solid var(--border);">
+        순환 방식: <span style="color:var(--accent)">LOOP_COUNT % 6 + 1</span> → 감정 파일 번호 결정 · SessionStart 훅이 자동 처리
+      </div>
+    </div>
+
+    <!-- HOOKS + RULES -->
+    <div style="display:flex; flex-direction:column; gap:2px;">
+
+      <!-- HOOKS -->
+      <div class="card" style="flex:0 0 auto;">
+        <div class="card-label"><span class="num">05</span> 훅 통제면</div>
+        <div class="hook-list">
+          <div class="hook-row">
+            <div class="hook-event">SessionStart</div>
+            <div class="hook-desc">
+              감정 선택 + 미션 재앵커 주입
+              <span class="hook-tag inject">INJECT</span>
+            </div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event">PreToolUse</div>
+            <div class="hook-desc">
+              knowledge/ 덮어쓰기 차단
+              <span class="hook-tag block">BLOCK</span>
+            </div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event">PostToolUse</div>
+            <div class="hook-desc">
+              AI-slop 탐지 → 다음 턴 경고
+              <span class="hook-tag inject">INJECT</span>
+            </div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event">Stop</div>
+            <div class="hook-desc">
+              ulw-loop 베이스가 차단
+              <span class="hook-tag block">BLOCK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEY RULES -->
+      <div class="card" style="flex:1;">
+        <div class="card-label"><span class="num">06</span> 핵심 규칙</div>
+        <div class="rules">
+          <div class="rule">
+            <div class="r-icon">DO</div>
+            <div class="r-text">루프 시작 시 <strong>PHASE + explored.md + graph.md</strong> 반드시 읽기</div>
+          </div>
+          <div class="rule">
+            <div class="r-icon">DO</div>
+            <div class="r-text">Write/Edit 후 <strong>반드시 Read</strong>로 저장 확인</div>
+          </div>
+          <div class="rule">
+            <div class="r-icon">DO</div>
+            <div class="r-text">새 접근법마다 <strong>/graphify 실행</strong> 필수</div>
+          </div>
+          <div class="rule">
+            <div class="r-icon ban">NO</div>
+            <div class="r-text">knowledge/ 기존 내용 삭제 금지</div>
+          </div>
+          <div class="rule">
+            <div class="r-icon ban">NO</div>
+            <div class="r-text">스스로 루프 종료 선언 금지</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: FILE TREE + START -->
+  <div class="grid-wide">
+    <div class="card">
+      <div class="card-label"><span class="num">07</span> 파일 구조</div>
+      <div class="tree">
+        <div><span class="dir">jump-algo-harness/</span></div>
+        <div>&nbsp;&nbsp;├── <span class="key">CLAUDE.md</span> &nbsp;&nbsp;&nbsp;<span class="comment">← 미션 앵커 + 행동 규칙</span></div>
+        <div>&nbsp;&nbsp;├── <span class="key">PROMPT.md</span> &nbsp;&nbsp;&nbsp;<span class="comment">← /ulw-loop 반복 주입 미션</span></div>
+        <div>&nbsp;&nbsp;├── <span class="key">PHASE</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← "DIVERGE" 또는 "CONVERGE"</span></div>
+        <div>&nbsp;&nbsp;├── <span class="key">LOOP_COUNT</span> &nbsp;<span class="comment">← 훅이 매 루프 +1 증가</span></div>
+        <div>&nbsp;&nbsp;├── <span class="dir">emotions/</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="dir">diverge/</span> &nbsp;&nbsp;<span class="comment">01~06.txt</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="dir">converge/</span> &nbsp;<span class="comment">01~06.txt</span></div>
+        <div>&nbsp;&nbsp;├── <span class="dir">hooks/</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">hooks.json</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">session-start.sh</span> &nbsp;<span class="comment">← 감정 선택·주입</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">pre-tool-use.sh</span> &nbsp;&nbsp;<span class="comment">← 덮어쓰기 차단</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">post-tool-use.sh</span> &nbsp;<span class="comment">← slop 탐지</span></div>
+        <div>&nbsp;&nbsp;├── <span class="dir">knowledge/</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">graph.md</span> &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← graphify 지식 그래프</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">explored.md</span> &nbsp;<span class="comment">← 탐색 로그 (append-only)</span></div>
+        <div>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">candidates.md</span> <span class="comment">← 수렴 단계 후보</span></div>
+        <div>&nbsp;&nbsp;└── <span class="dir">output/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="key">final-algorithm.md</span> <span class="comment">← 확정 명세</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:2px;">
+      <div class="card" style="flex:1;">
+        <div class="card-label"><span class="num">08</span> 상태 파일</div>
+        <div class="hook-list">
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">PHASE</div>
+            <div class="hook-desc" style="font-size:10px;">단계 · 에이전트가 조건 충족 시 업데이트</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">LOOP_COUNT</div>
+            <div class="hook-desc" style="font-size:10px;">루프 카운터 · 훅이 매 루프 +1</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">explored.md</div>
+            <div class="hook-desc" style="font-size:10px;">탐색 로그 · append-only</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">graph.md</div>
+            <div class="hook-desc" style="font-size:10px;">지식 그래프 · graphify 관리</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">candidates.md</div>
+            <div class="hook-desc" style="font-size:10px;">후보 목록 · append-only</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-event" style="font-size:9px;">final-algorithm</div>
+            <div class="hook-desc" style="font-size:10px;">확정 명세 · Read→Edit만</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:0 0 auto;">
+        <div class="card-label" style="margin-bottom:10px;"><span class="num">09</span> 시작 / 종료</div>
+        <div class="start-block" style="flex-direction:column; align-items:flex-start; gap:8px;">
+          <div style="display:flex; align-items:center; gap:10px; width:100%;">
+            <div class="start-label">시작</div>
+            <div class="start-cmd">/ulw-loop</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; width:100%;">
+            <div class="start-label">종료</div>
+            <div class="start-cmd" style="color:var(--accent3);">/cancel-ralph &nbsp;또는 &nbsp;Ctrl+C</div>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); line-height:1.8;">
+          초기 PHASE: <span style="color:var(--diverge);">DIVERGE</span><br>
+          초기 LOOP_COUNT: <span style="color:var(--accent);">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
