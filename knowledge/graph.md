@@ -83,3 +83,36 @@ graphify가 노출한, 위 5개 접근법이 건드리지 않은 인접 영역:
 → DIVERGE 5접근법 달성. PHASE는 CONVERGE로 전환. 단, 위 프론티어는 CONVERGE 중 보강 필요 시 재탐색 앵커로 보존.
 
 ---
+
+## graphify pass — loop 2 (CONVERGE)
+
+입력: candidates.md (C1/C2/C3) + final-algorithm.md (§1~5 확정 명세)
+
+### 확정 구조 노드 (final-algorithm.md 반영)
+- (FINAL) 하이브리드 4-레이어 점프 = C1 채택. C2(미니멀)=서브셋, C3(곡선)=보조 오버라이드로 보존.
+- 레이어 분해:
+  - L1 [물리 코어] ← A1: Time-to-Apex 역산(v0=2h/T, g=2h/T²) + 비대칭중력 + semi-implicit Euler
+  - L2 [FSM 골격] ← A3: Grounded/Rising/Falling/WallSlide/Dashing + 전이표 + 리셋규칙
+  - L3 [게임필 레이어] ← A2: coyote/buffer/varJump/apex-halfgrav/cornerCorrect/fastfall
+  - L4 [수평 채널] ← A4(A): Approach(maxRun,runAccel,airMult) + 벽킥/대시캐리
+
+### 엣지 강화 (loop1 가설 → loop2 확정)
+- L1 ⊕ L3 : apex-halfgrav가 god노드 [중력 적분 g]를 상태조건부로 변조 — 확정 결합 (final §2.2)
+- L2 ⊃ {L1,L3,L4} : FSM이 각 레이어의 파라미터셋을 상태별로 선택 — 구조 허브 확정 (final §3.2 전이표)
+- [트리거 우선순위] 신규 god노드 부상: Dash→Wall→Ground/Coyote→Double 순서 고정 (final §1.4) — degree=4, 게임필 결정 임계 노드
+- [고정 timestep] god노드 승격: L1·엣지케이스 4.5~4.7 모두 의존 — 비협상 제약 (final §4.6)
+
+### 커뮤니티 재구성 (CONVERGE 후)
+- 단일 통합 커뮤니티 "FINAL 점프 파이프라인": L1→L4 단일 physicsStep 루프로 융합 (final §5.3)
+- C3(곡선)만 외부 위성 노드로 잔존 — hybrid edge(vy=h·C'(u)/dur)로만 본체 연결
+
+### 미해소 프론티어 (CONVERGE 추가 보강 후보 — 아직 final에 얕게만 반영)
+- [~] 충돌 해결 스윕 — final §4.5/§5.3에서 moveX/moveY 호출만 명시, 내부 알고리즘(swept-AABB 단계) 미상술
+- [ ] 슬로프 물리 심화 — final §1.3에 slopeAlign 옵션만, 급경사 클램프 수치 미확정
+- [ ] 네트워크 결정론(fixed-point) — 미반영
+- [ ] 파라미터 자동튜닝(목표 거리→파라미터 역산기) — 미반영
+- [ ] 점프 종류별 애니/이펙트 훅 — 미반영
+
+→ final-algorithm.md 초안 완성(353줄, 수식·파라미터표·엣지케이스·의사코드 포함). 다음 CONVERGE 루프: 위 [~]/[ ] 프론티어를 final에 심화하거나 파라미터 수치 검산 추가.
+
+---
